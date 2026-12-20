@@ -106,6 +106,8 @@ var KEY='gastos.v1';
 var mem=null;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function hoy(){var d=new Date();var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;}
+function marcaHora(){var d=new Date();function z(n){return (n<10?'0':'')+n;}
+  return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes());}
 function r2(n){return Math.round(n*100)/100;}
 function sample(){
   return {sample:true,lastBackup:null,gastos:[
@@ -335,7 +337,7 @@ function stamp(){state.lastBackup=new Date().toISOString();state.dirty=false;sav
 /* Devuelve true si el respaldo quedó hecho. En el celu abre la hoja de compartir; en la compu baja el archivo.
    La hoja de compartir va primero y sin await antes, porque el navegador exige que salga directo del toque. */
 async function respaldar(say){
-  var nombre='gastos-respaldo-'+hoy()+'.json',data=backupJSON();
+  var nombre='gastos-respaldo-'+marcaHora()+'.json',data=backupJSON();
   try{
     var archivo=new File([data],nombre,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[archivo]})){
