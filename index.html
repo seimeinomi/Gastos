@@ -339,7 +339,7 @@ async function respaldar(say){
   try{
     var archivo=new File([data],nombre,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[archivo]})){
-      await navigator.share({files:[archivo],title:'Respaldo de gastos'});
+      await navigator.share({files:[archivo]});
       stamp();say('Respaldo enviado. Si elegiste Drive, ya quedó guardado.');return true;
     }
   }catch(e){
