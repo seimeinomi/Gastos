@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Gastos y pagos</title>
+<meta name="claude:search" content="App personal para llevar gastos fijos y pagos desde el celular: lista de gastos, monto total, pagado y restante, historial de pagos y respaldo en JSON. Se ve como una app de pantalla única con botones grandes. También conocida como planilla de gastos, control de deudas o tracker de pagos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Una sola columna tipo celular: encabezado fijo, contenido que entra en pantalla, botones fijos abajo. */
+:root{
+  --bg:#eef2f5; --card:#ffffff; --ink:#14212b; --muted:#5d6b77; --line:#d6dee5;
+  --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#d9efec;
+  --warn:#b45309; --bad:#b42318; --usd:#9a5b00; --usd-soft:#fbecd0; --ars:#1d4f91; --ars-soft:#dce8f8;
+  --font-display:'Bricolage Grotesque','DM Sans',system-ui,sans-serif;
+  --font-body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e161c; --card:#16222b; --ink:#e8eef2; --muted:#93a3af; --line:#27363f;
+    --accent:#2fb5a8; --accent-ink:#06201d; --accent-soft:#12403c;
+    --warn:#f0a24a; --bad:#ff8a7e; --usd:#f0b85a; --usd-soft:#3b2d10; --ars:#8db8f0; --ars-soft:#14304f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e161c; --card:#16222b; --ink:#e8eef2; --muted:#93a3af; --line:#27363f;
+  --accent:#2fb5a8; --accent-ink:#06201d; --accent-soft:#12403c;
+  --warn:#f0a24a; --bad:#ff8a7e; --usd:#f0b85a; --usd-soft:#3b2d10; --ars:#8db8f0; --ars-soft:#14304f;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.35;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.top{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;min-height:60px}
+.top h1{flex:1;margin:0;font-family:var(--font-display);font-size:24px;line-height:1.1;text-wrap:balance}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.icon-btn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.body{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.foot{display:flex;gap:10px;padding:10px 16px 16px;border-top:1px solid var(--line);background:var(--bg)}
+.btn{flex:1;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:600;padding:0 14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.small{min-height:40px;flex:none;font-size:14px;border-radius:10px}
+.banner{border:1px solid var(--line);background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.banner.warn{background:var(--usd-soft)}
+.banner button{flex:none}
+.row{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px 10px 14px;min-height:60px}
+.row-main{display:flex;align-items:center;gap:10px}
+.row-name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px}
+.tag.USD{background:var(--usd-soft);color:var(--usd)}
+.tag.ARS{background:var(--ars-soft);color:var(--ars)}
+.chev{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.row-sub{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.empty{color:var(--muted);text-align:center;padding:32px 12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+.box .line{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.box .line:last-child{border-bottom:0}
+.box .label{color:var(--muted)}
+.box .val{font-family:var(--font-display);font-size:26px;font-weight:700}
+.box .line.rest{background:var(--accent-soft);margin:0 -16px;padding:14px 16px;border-radius:0 0 15px 15px}
+.box .line.rest .label{color:var(--ink);font-weight:600}
+.neg{color:var(--warn)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;color:var(--muted);font-weight:500}
+.field input,.field textarea{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;min-height:48px;width:100%}
+.field textarea{min-height:84px;resize:vertical}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:500;padding:6px 6px;border-bottom:1.5px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+td.num,th.num{text-align:right}
+td button{background:none;border:0;padding:6px;color:var(--accent);font-weight:600;font-size:13px}
+tfoot td{font-weight:700;border-bottom:0}
+.hint{font-size:13px;color:var(--muted)}
+.section-title{font-family:var(--font-display);font-size:18px;margin:6px 0 0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:340px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .foot{border:0;padding:12px 0 0;background:none}
+.bye{flex:1;display:grid;place-content:center;text-align:center;gap:16px;padding:24px}
+.bye h1{font-family:var(--font-display);margin:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"><div id="dlg-msg"></div><div class="foot"><button class="btn small" id="dlg-no" type="button">Cancelar</button><button class="btn small danger" id="dlg-yes" type="button">Confirmar</button></div></dialog>
+
+<script>
+(function(){
+'use strict';
+var KEY='gastos.v1';
+var mem=null;
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function hoy(){var d=new Date();var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;}
+function r2(n){return Math.round(n*100)/100;}
+function sample(){
+  return {sample:true,lastBackup:null,gastos:[
+    {id:uid(),nombre:'Gasto auto',moneda:'USD',total:4000,pagos:[
+      {id:uid(),fecha:'2026-10-20',monto:500,desc:'Cuota oct'},
+      {id:uid(),fecha:'2026-11-20',monto:500,desc:'Cuota nov'},
+      {id:uid(),fecha:'2026-12-01',monto:1000,desc:'Adelanto'}]},
+    {id:uid(),nombre:'Alquiler',moneda:'ARS',total:450000,pagos:[
+      {id:uid(),fecha:'2026-12-05',monto:200000,desc:'Primera parte'}]},
+    {id:uid(),nombre:'Hipoteca',moneda:'ARS',total:320000,pagos:[]},
+    {id:uid(),nombre:'Tarjeta',moneda:'ARS',total:180000,pagos:[
+      {id:uid(),fecha:'2026-12-10',monto:60000,desc:''}]}
+  ]};
+}
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(raw){var d=JSON.parse(raw);if(d&&Array.isArray(d.gastos))return d;}}catch(e){}
+  return mem||sample();
+}
+function save(limpio){
+  if(!limpio)state.dirty=true;
+  mem=state;
+  try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+}
+var state=load();
+var view={name:'list'};
+
+function pagado(g){return r2(g.pagos.reduce(function(s,p){return s+p.monto;},0));}
+function restante(g){return r2(g.total-pagado(g));}
+function money(n,mon){
+  var s=n.toLocaleString('es-AR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});
+  return (mon==='USD'?'US$ ':'$ ')+s;
+}
+function fechaCorta(iso){var p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0].slice(2);}
+function parseNum(s){
+  s=String(s).replace(/[^\d.,-]/g,'');
+  if(s.indexOf(',')>-1){s=s.replace(/\./g,'').replace(',','.');}
+  else if((s.match(/\./g)||[]).length>1){s=s.replace(/\./g,'');}
+  var n=parseFloat(s);
+  return isFinite(n)?r2(n):NaN;
+}
+function ghost(n){return n===undefined||n===null?'':String(n);}
+
+function el(tag,attrs){
+  var e=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    var v=attrs[k];
+    if(k==='class')e.className=v;
+    else if(k==='text')e.textContent=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else if(v===true)e.setAttribute(k,'');
+    else if(v!==false&&v!==null&&v!==undefined)e.setAttribute(k,v);
+  });}
+  for(var i=2;i<arguments.length;i++){
+    var c=arguments[i];
+    if(c===null||c===undefined||c===false)continue;
+    e.appendChild(typeof c==='string'?document.createTextNode(c):c);
+  }
+  return e;
+}
+function svg(path){
+  var s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');
+  var p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',path);s.appendChild(p);return s;
+}
+function chevron(){var s=svg('M9 6l6 6-6 6');s.setAttribute('class','chev');return s;}
+
+function go(name,extra){view=Object.assign({name:name},extra||{});render();var b=document.querySelector('.body');if(b)b.scrollTop=0;}
+function gasto(){return state.gastos.find(function(g){return g.id===view.id;});}
+
+function confirmar(msg,ok,opts){
+  opts=opts||{};
+  var d=document.getElementById('dlg');
+  document.getElementById('dlg-msg').textContent=msg;
+  var yes=document.getElementById('dlg-yes'),no=document.getElementById('dlg-no');
+  yes.textContent=opts.yes||'Confirmar';no.textContent=opts.no||'Cancelar';
+  yes.className='btn small '+(opts.safe?'primary':'danger');
+  function close(){d.close();yes.onclick=null;no.onclick=null;}
+  yes.onclick=function(){close();ok();};
+  no.onclick=function(){close();if(opts.onNo)opts.onNo();};
+  if(d.showModal)d.showModal();else d.setAttribute('open','');
+}
+
+function top(title,backTo,rightBtn){
+  var left=backTo?el('button',{class:'icon-btn',type:'button','aria-label':'Volver',onclick:backTo},svg('M15 6l-6 6 6 6')):null;
+  return el('div',{class:'top'},left,el('h1',{text:title}),rightBtn||null);
+}
+
+/* ---------- Pantalla 1: lista ---------- */
+function vList(){
+  var gear=el('button',{class:'icon-btn',type:'button','aria-label':'Respaldo y ajustes',onclick:function(){go('settings');}},
+    svg('M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'));
+  var body=el('div',{class:'body'});
+  if(view.aviso)body.appendChild(el('div',{class:'banner warn',role:'status'},el('span',{text:view.aviso})));
+  if(state.sample){
+    body.appendChild(el('div',{class:'banner'},el('span',{text:'Estos son datos de ejemplo. Borralos desde Ajustes cuando quieras cargar los tuyos.'})));
+  } else if(needsBackup()){
+    body.appendChild(el('div',{class:'banner warn'},el('span',{text:'Hace más de un día que no hacés un respaldo.'}),el('button',{class:'btn small primary',type:'button',onclick:function(){go('settings');}},'Respaldar')));
+  }
+  if(!state.gastos.length)body.appendChild(el('div',{class:'empty',text:'Todavía no cargaste ningún gasto. Tocá Agregar gasto.'}));
+  state.gastos.forEach(function(g){
+    var pct=g.total>0?Math.max(0,Math.min(100,pagado(g)/g.total*100)):0;
+    var rest=restante(g);
+    body.appendChild(el('button',{class:'row',type:'button',onclick:function(){go('detail',{id:g.id});}},
+      el('div',{class:'row-main'},
+        el('span',{class:'row-name',text:g.nombre}),
+        el('span',{class:'tag '+g.moneda,text:g.moneda==='USD'?'US$':'$'}),
+        chevron()),
+      el('div',{class:'row-sub'},el('span',{text:rest>0?'Restan '+money(rest,g.moneda):(rest<0?'Pagado de más':'Saldado')}),el('span',{text:Math.round(pct)+'%'})),
+      el('div',{class:'bar'},el('i',{style:'width:'+pct+'%'}))));
+  });
+  var foot=el('div',{class:'foot'},
+    el('button',{class:'btn primary',type:'button',onclick:function(){go('add');}},'Agregar gasto'),
+    el('button',{class:'btn',type:'button',onclick:salir},'Salir'));
+  return [top('Gastos y pagos',null,gear),body,foot];
+}
+function needsBackup(){
+  if(!state.gastos.length)return false;
+  if(!state.lastBackup)return true;
+  return Date.now()-new Date(state.lastBackup).getTime()>24*3600*1000;
+}
+
+/* ---------- Pantalla 2: detalle ---------- */
+function vDetail(){
+  var g=gasto();if(!g){go('list');return [];}
+  var rest=restante(g);
+  var box=el('div',{class:'box'},
+    el('div',{class:'line'},el('span',{class:'label',text:'Monto total'}),el('span',{class:'val',text:money(g.total,g.moneda)})),
+    el('div',{class:'line'},el('span',{class:'label',text:'Monto pagado'}),el('span',{class:'val',text:money(pagado(g),g.moneda)})),
+    el('div',{class:'line rest'},el('span',{class:'label',text:rest<0?'Pagado de más':'Monto restante'}),el('span',{class:'val'+(rest<0?' neg':''),text:money(Math.abs(rest),g.moneda)})));
+  var body=el('div',{class:'body'},box,
+    el('p',{class:'hint',text:g.pagos.length?('Último pago: '+fechaCorta(g.pagos.slice().sort(function(a,b){return a.fecha<b.fecha?1:-1;})[0].fecha)):'Todavía no hay pagos registrados.'}),
+    el('button',{class:'btn small danger',type:'button',style:'align-self:flex-start',onclick:function(){
+      confirmar('¿Borrar "'+g.nombre+'" y todos sus pagos? No se puede deshacer.',function(){
+        state.gastos=state.gastos.filter(function(x){return x.id!==g.id;});save();go('list');});
+    }},'Borrar este gasto'));
+  var foot=el('div',{class:'foot'},
+    el('button',{class:'btn primary',type:'button',onclick:function(){go('pay',{id:g.id});}},'Registrar pago'),
+    el('button',{class:'btn',type:'button',onclick:function(){go('history',{id:g.id});}},'Visualizar pagos'));
+  return [top(g.nombre,function(){go('list');}),body,foot];
+}
+
+/* ---------- Pantalla 3: registrar / editar pago ---------- */
+function vPay(){
+  var g=gasto();if(!g){go('list');return [];}
+  var p=view.pagoId?g.pagos.find(function(x){return x.id===view.pagoId;}):null;
+  var fFecha=el('input',{id:'f-fecha',type:'date',value:p?p.fecha:hoy()});
+  var fMonto=el('input',{id:'f-monto',type:'text',inputmode:'decimal',autocomplete:'off',placeholder:'0',value:p?ghost(p.monto).replace('.',','):''});
+  var fDesc=el('textarea',{id:'f-desc',placeholder:'Opcional',text:p?p.desc:''});
+  var err=el('div',{class:'err',role:'alert'});
+  var body=el('div',{class:'body'},
+    el('div',{class:'field'},el('label',{for:'f-fecha',text:'Fecha'}),fFecha),
+    el('div',{class:'field'},el('label',{for:'f-monto',text:'Monto en '+(g.moneda==='USD'?'dólares (US$)':'pesos ($)')}),fMonto),
+    el('div',{class:'field'},el('label',{for:'f-desc',text:'Descripción'}),fDesc),err);
+  var foot=el('div',{class:'foot'},
+    el('button',{class:'btn',type:'button',onclick:function(){go(view.from||'detail',{id:g.id});}},'Volver'),
+    el('button',{class:'btn primary',type:'button',onclick:function(){
+      var n=parseNum(fMonto.value);
+      if(!(n>0)){err.textContent='Ingresá un monto mayor a cero.';fMonto.focus();return;}
+      if(!fFecha.value){err.textContent='Elegí una fecha.';fFecha.focus();return;}
+      if(p){p.fecha=fFecha.value;p.monto=n;p.desc=fDesc.value.trim();}
+      else g.pagos.push({id:uid(),fecha:fFecha.value,monto:n,desc:fDesc.value.trim()});
+      save();go(view.from||'detail',{id:g.id});
+    }},'Grabar'));
+  return [top(p?'Editar pago':'Registrar pago',null),body,foot];
+}
+
+/* ---------- Pantalla 4: historial ---------- */
+function vHistory(){
+  var g=gasto();if(!g){go('list');return [];}
+  var pagos=g.pagos.slice().sort(function(a,b){return a.fecha<b.fecha?1:(a.fecha>b.fecha?-1:0);});
+  var body=el('div',{class:'body'});
+  if(!pagos.length){body.appendChild(el('div',{class:'empty',text:'Todavía no hay pagos en este gasto.'}));}
+  else{
+    var tb=el('tbody');
+    pagos.forEach(function(p){
+      tb.appendChild(el('tr',null,
+        el('td',{text:fechaCorta(p.fecha)}),
+        el('td',{class:'num',text:money(p.monto,g.moneda)}),
+        el('td',{text:p.desc||'—'}),
+        el('td',null,el('button',{type:'button','aria-label':'Editar pago del '+fechaCorta(p.fecha),onclick:function(){go('pay',{id:g.id,pagoId:p.id,from:'history'});}},'Editar'),
+          el('button',{type:'button',style:'color:var(--bad)','aria-label':'Borrar pago del '+fechaCorta(p.fecha),onclick:function(){
+            confirmar('¿Borrar el pago de '+money(p.monto,g.moneda)+' del '+fechaCorta(p.fecha)+'?',function(){
+              g.pagos=g.pagos.filter(function(x){return x.id!==p.id;});save();render();});
+          }},'Borrar'))));
+    });
+    body.appendChild(el('div',{class:'box',style:'padding:6px 8px'},el('table',null,
+      el('thead',null,el('tr',null,el('th',{text:'Fecha'}),el('th',{class:'num',text:'Monto'}),el('th',{text:'Descripción'}),el('th'))),
+      tb,
+      el('tfoot',null,el('tr',null,el('td',{text:'Total'}),el('td',{class:'num',text:money(pagado(g),g.moneda)}),el('td'),el('td'))))));
+  }
+  var foot=el('div',{class:'foot'},el('button',{class:'btn',type:'button',onclick:function(){go('detail',{id:g.id});}},'Volver'));
+  return [top('Pagos: '+g.nombre,null),body,foot];
+}
+
+/* ---------- Pantalla 5: agregar gasto ---------- */
+function vAdd(){
+  var mon='ARS';
+  var fNombre=el('input',{id:'a-nombre',type:'text',autocomplete:'off',placeholder:'Ej: Gasto heladera'});
+  var fTotal=el('input',{id:'a-total',type:'text',inputmode:'decimal',autocomplete:'off',placeholder:'0'});
+  var bARS=el('button',{type:'button','aria-pressed':'true'},'$ Pesos');
+  var bUSD=el('button',{type:'button','aria-pressed':'false'},'US$ Dólares');
+  function pick(m){mon=m;bARS.setAttribute('aria-pressed',m==='ARS');bUSD.setAttribute('aria-pressed',m==='USD');}
+  bARS.onclick=function(){pick('ARS');};bUSD.onclick=function(){pick('USD');};
+  var err=el('div',{class:'err',role:'alert'});
+  var body=el('div',{class:'body'},
+    el('div',{class:'field'},el('label',{for:'a-nombre',text:'Nombre'}),fNombre),
+    el('div',{class:'field'},el('span',{style:'font-size:13px;color:var(--muted);font-weight:500',text:'Moneda (queda fija para este gasto)'}),el('div',{class:'seg'},bARS,bUSD)),
+    el('div',{class:'field'},el('label',{for:'a-total',text:'Monto total'}),fTotal),err);
+  var foot=el('div',{class:'foot'},
+    el('button',{class:'btn',type:'button',onclick:function(){go('list');}},'Volver'),
+    el('button',{class:'btn primary',type:'button',onclick:function(){
+      var nombre=fNombre.value.trim(),n=parseNum(fTotal.value);
+      if(!nombre){err.textContent='Escribí un nombre.';fNombre.focus();return;}
+      if(!(n>0)){err.textContent='Ingresá un monto total mayor a cero.';fTotal.focus();return;}
+      if(state.sample){state.gastos=[];state.sample=false;}
+      state.gastos.push({id:uid(),nombre:nombre,moneda:mon,total:n,pagos:[]});
+      save();go('list');
+    }},'Grabar'));
+  return [top('Agregar gasto',null),body,foot];
+}
+
+/* ---------- Ajustes: respaldo ---------- */
+function backupJSON(){
+  return JSON.stringify({app:'gastos-y-pagos',version:1,exportado:new Date().toISOString(),gastos:state.gastos},null,2);
+}
+function stamp(){state.lastBackup=new Date().toISOString();state.dirty=false;save(true);}
+/* Devuelve true si el respaldo quedó hecho. En el celu abre la hoja de compartir; en la compu baja el archivo.
+   La hoja de compartir va primero y sin await antes, porque el navegador exige que salga directo del toque. */
+async function respaldar(say){
+  var nombre='gastos-respaldo-'+hoy()+'.json',data=backupJSON();
+  try{
+    var archivo=new File([data],nombre,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[archivo]})){
+      await navigator.share({files:[archivo],title:'Respaldo de gastos'});
+      stamp();say('Respaldo enviado. Si elegiste Drive, ya quedó guardado.');return true;
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError'){say('Cancelaste el envío: no se hizo el respaldo.');return false;}
+  }
+  var dl=null;
+  try{dl=await (window.claude&&window.claude.use?window.claude.use('downloads'):null);}catch(e){}
+  if(dl){
+    try{await dl.save({filename:nombre,data:data});stamp();say('Respaldo guardado como '+nombre+'. Subilo a tu Drive.');return true;}
+    catch(e){say('No se guardó el archivo. Probá con Copiar respaldo en Ajustes.');return false;}
+  }
+  try{
+    var blob=new Blob([data],{type:'application/json'});var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+    stamp();say('Respaldo descargado como '+nombre+'.');return true;
+  }catch(e){say('Tu navegador no permitió descargar. Usá Copiar respaldo en Ajustes.');return false;}
+}
+function salir(){
+  if(state.dirty&&state.gastos.length){
+    confirmar('Hiciste cambios desde el último respaldo. ¿Querés respaldar antes de salir?',function(){
+      respaldar(function(t){view.aviso=t;}).then(function(ok){if(ok)go('bye');else go('list',{aviso:view.aviso});});
+    },{yes:'Respaldar y salir',no:'Salir sin respaldar',safe:true,onNo:function(){go('bye');}});
+  } else go('bye');
+}
+function vSettings(){
+  var msg=el('div',{class:'hint',role:'status'});
+  var area=el('textarea',{id:'s-area',placeholder:'Pegá acá el contenido de un respaldo, o elegí el archivo con el botón de arriba.',style:'min-height:110px'});
+  var file=el('input',{id:'s-file',type:'file',accept:'.json,application/json,text/plain',style:'display:none'});
+  function restore(text){
+    var d;
+    try{d=JSON.parse(text);}catch(e){msg.textContent='Ese texto no es un respaldo válido.';return;}
+    if(!d||!Array.isArray(d.gastos)){msg.textContent='El respaldo no tiene la lista de gastos.';return;}
+    var ok=d.gastos.every(function(g){return g&&typeof g.nombre==='string'&&(g.moneda==='USD'||g.moneda==='ARS')&&typeof g.total==='number'&&Array.isArray(g.pagos);});
+    if(!ok){msg.textContent='El respaldo tiene gastos con datos incompletos.';return;}
+    confirmar('Esto reemplaza los '+state.gastos.length+' gastos actuales por '+d.gastos.length+' del respaldo. ¿Seguir?',function(){
+      state={sample:false,lastBackup:state.lastBackup,gastos:d.gastos.map(function(g){return {id:g.id||uid(),nombre:g.nombre,moneda:g.moneda,total:g.total,pagos:g.pagos.map(function(p){return {id:p.id||uid(),fecha:p.fecha,monto:p.monto,desc:p.desc||''};})};})};
+      save();go('list');
+    });
+  }
+  file.addEventListener('change',function(){
+    var f=file.files&&file.files[0];if(!f)return;
+    var r=new FileReader();r.onload=function(){restore(String(r.result));};r.readAsText(f);
+  });
+  function hacerRespaldo(){respaldar(function(t){msg.textContent=t;});}
+  async function copiar(){
+    var data=backupJSON();
+    try{await navigator.clipboard.writeText(data);stamp();msg.textContent='Respaldo copiado. Pegalo en un archivo de texto en Drive.';}
+    catch(e){area.value=data;area.select();msg.textContent='Copiá el texto de abajo manualmente.';}
+  }
+  var body=el('div',{class:'body'},
+    el('h2',{class:'section-title',text:'Respaldo'}),
+    el('p',{class:'hint',style:'margin:0',text:state.lastBackup?('Último respaldo: '+new Date(state.lastBackup).toLocaleString('es-AR')):'Todavía no hiciste ningún respaldo.'}),
+    el('button',{class:'btn primary',type:'button',style:'flex:none',onclick:hacerRespaldo},'Hacer respaldo (JSON)'),
+    el('button',{class:'btn',type:'button',style:'flex:none',onclick:copiar},'Copiar respaldo'),
+    el('h2',{class:'section-title',text:'Restaurar'}),
+    el('button',{class:'btn',type:'button',style:'flex:none',onclick:function(){file.click();}},'Elegir archivo de respaldo'),
+    file,area,
+    el('button',{class:'btn',type:'button',style:'flex:none',onclick:function(){restore(area.value);}},'Restaurar desde el texto'),
+    msg,
+    el('h2',{class:'section-title',text:'Datos'}),
+    el('p',{class:'hint',style:'margin:0',text:'Los gastos se guardan solo en este navegador. Si borrás los datos del navegador, se pierden: por eso conviene respaldar.'}),
+    el('button',{class:'btn danger',type:'button',style:'flex:none',onclick:function(){
+      confirmar('¿Borrar todos los gastos y pagos? No se puede deshacer.',function(){state={sample:false,lastBackup:state.lastBackup,gastos:[]};save();go('list');});
+    }},'Borrar todos los datos'));
+  var foot=el('div',{class:'foot'},el('button',{class:'btn',type:'button',onclick:function(){go('list');}},'Volver'));
+  return [top('Respaldo y ajustes',null),body,foot];
+}
+
+/* ---------- Salir ---------- */
+function vBye(){
+  try{window.close();}catch(e){}
+  return [el('div',{class:'bye'},el('h1',{text:'Hasta luego'}),el('p',{class:'hint',text:'Ya podés cerrar esta pestaña. Tus datos quedan guardados.'}),
+    el('button',{class:'btn primary',type:'button',style:'flex:none',onclick:function(){go('list');}},'Volver a abrir'))];
+}
+
+var views={list:vList,detail:vDetail,pay:vPay,history:vHistory,add:vAdd,settings:vSettings,bye:vBye};
+function render(){
+  var app=document.getElementById('app');
+  var parts=(views[view.name]||vList)();
+  app.textContent='';
+  parts.forEach(function(p){app.appendChild(p);});
+}
+render();
+})();
+</script>
+</body>
+</html>
