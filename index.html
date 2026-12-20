@@ -415,8 +415,11 @@ function vSettings(){
 /* ---------- Salir ---------- */
 function vBye(){
   try{window.close();}catch(e){}
-  return [el('div',{class:'bye'},el('h1',{text:'Hasta luego'}),el('p',{class:'hint',text:'Ya podés cerrar esta pestaña. Tus datos quedan guardados.'}),
-    el('button',{class:'btn primary',type:'button',style:'flex:none',onclick:function(){go('list');}},'Volver a abrir'))];
+  var app=false;
+  try{app=(navigator.standalone===true)||window.matchMedia('(display-mode: standalone)').matches;}catch(e){}
+  var texto=app?'Listo, tus datos quedan guardados. Para volver al inicio del celu, deslizá hacia arriba desde el borde de abajo de la pantalla.':'Ya podés cerrar esta pestaña. Tus datos quedan guardados.';
+  return [el('div',{class:'bye'},el('h1',{text:'Hasta luego'}),el('p',{class:'hint',text:texto}),
+    el('button',{class:'btn primary',type:'button',style:'flex:none',onclick:function(){go('list');}},'Volver a la lista'))];
 }
 
 var views={list:vList,detail:vDetail,pay:vPay,history:vHistory,add:vAdd,settings:vSettings,bye:vBye};
